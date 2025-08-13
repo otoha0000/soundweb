@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音声入力テキストエディタ</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0; /* 薄いグレー */
+        }
+        .container {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 800px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        img.top-illustration {
+            max-width: 100%;
+            height: auto;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        textarea {
+            width: calc(100% - 20px);
+            height: 300px;
+            padding: 10px;
+            font-size: 18px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            resize: vertical;
+            margin-bottom: 20px; /* テキストエリアの下にスペース */
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 24px; /* アイコンが大きくなるように */
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button.recognizing {
+            background-color: #dc3545; /* 赤色 */
+        }
+        .microphone-icon {
+            font-size: 24px; /* アイコンのサイズ */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <img src="image/yura.jpg" style="width: 300px; height: auto;" alt="ゆら音声用イラスト" class="top-illustration">
+        <h1>音声入力テキストエディタ</h1>
+        <textarea id="textArea" placeholder="ここにテキストが入力されます..."></textarea>
+        <button id="toggleRecognition">
+            <span class="microphone-icon">🎤</span> マイク開始
+        </button>
+    </div>
+
+    <script>
+        const toggleRecognitionButton = document.getElementById("toggleRecognition");
+        const textArea = document.getElementById("textArea");
+        const microphoneIcon = toggleRecognitionButton.querySelector(".microphone-icon");
+        let recognition;
+        let isRecognizing = false;
+
+        if ("webkitSpeechRecognition" in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = "ja-JP";
+
+            recognition.onresult = (event) => {
+                let finalTranscript = "";
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    }
+                }
+                if (finalTranscript) {
+                    textArea.value += finalTranscript;
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Speech recognition error", event.error);
+                isRecognizing = false;
+                toggleRecognitionButton.classList.remove("recognizing");
+                toggleRecognitionButton.innerHTML = `<span class="microphone-icon">🎤</span> マイク開始`;
+            };
+
+            recognition.onend = () => {
+                if (isRecognizing) {
+                    recognition.start();
+                } else {
+                    console.log("Speech recognition ended.");
+                }
+            };
+
+            toggleRecognitionButton.addEventListener("click", () => {
+                if (isRecognizing) {
+                    recognition.stop();
+                    toggleRecognitionButton.classList.remove("recognizing");
+                    toggleRecognitionButton.innerHTML = `<span class="microphone-icon">🎤</span> マイク開始`;
+                    isRecognizing = false;
+                } else {
+                    textArea.value += " ";
+                    recognition.start();
+                    toggleRecognitionButton.classList.add("recognizing");
+                    toggleRecognitionButton.innerHTML = `<span class="microphone-icon">🔴</span> 停止`;
+                    isRecognizing = true;
+                }
+            });
+
+        } else {
+            toggleRecognitionButton.disabled = true;
+            toggleRecognitionButton.innerHTML = `<span class="microphone-icon">❌</span> 音声認識はサポートされていません`;
+            alert("お使いのブラウザはWeb Speech APIをサポートしていません。Google Chromeなどの最新ブラウザをご利用ください。");
+        }
+    </script>
+</body>
+</html>
+
+
